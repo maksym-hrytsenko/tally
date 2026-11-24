@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+Standalone/TallyStandalone.xcodeproj/
+Standalone/Config/Local.xcconfig
+xcuserdata/
+__pycache__/
+.DS_Store

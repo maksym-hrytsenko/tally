@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="400" viewBox="0 0 1400 400">
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF8A7A"/>
+      <stop offset="1" stop-color="#FF4D6D"/>
+    </linearGradient>
+  </defs>
+  <rect width="1400" height="400" rx="48" fill="#0E0F14"/>
+  <g transform="translate(200 200)">
+    <circle r="120" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="26"/>
+    <circle r="120" fill="none" stroke="url(#ring)" stroke-width="26" stroke-linecap="round"
+            stroke-dasharray="603 754" transform="rotate(-90)"/>
+    <g stroke="#F5F5F7" stroke-width="17" stroke-linecap="round">
+      <line x1="-42" y1="-46" x2="-42" y2="46"/>
+      <line x1="-14" y1="-46" x2="-14" y2="46"/>
+      <line x1="14" y1="-46" x2="14" y2="46"/>
+      <line x1="42" y1="-46" x2="42" y2="46"/>
+    </g>
+    <line x1="-62" y1="38" x2="62" y2="-38" stroke="url(#ring)" stroke-width="17" stroke-linecap="round"/>
+  </g>
+  <text x="380" y="245" font-family="SF Pro Rounded, SF Pro Display, Helvetica Neue, Arial" font-weight="700"
+        font-size="150" fill="#F5F5F7" letter-spacing="-3">Tally</text>
+  <text x="386" y="310" font-family="SF Pro Text, Helvetica Neue, Arial" font-size="40" fill="#9A9BA6">habits, counted daily</text>
+</svg>

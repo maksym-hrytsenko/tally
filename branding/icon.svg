@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#23242E"/>
+      <stop offset="1" stop-color="#0B0B10"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF8A7A"/>
+      <stop offset="1" stop-color="#FF4D6D"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF5C74" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FF5C74" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="420" fill="url(#glow)"/>
+  <!-- Track and progress ring (about 80 %). -->
+  <circle cx="512" cy="512" r="318" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="64"/>
+  <circle cx="512" cy="512" r="318" fill="none" stroke="url(#ring)" stroke-width="64" stroke-linecap="round"
+          stroke-dasharray="1598 1998" transform="rotate(-90 512 512)"/>
+  <!-- Tally marks: four strokes and a diagonal. -->
+  <g stroke="#F5F5F7" stroke-width="44" stroke-linecap="round">
+    <line x1="402" y1="392" x2="402" y2="632"/>
+    <line x1="475" y1="392" x2="475" y2="632"/>
+    <line x1="548" y1="392" x2="548" y2="632"/>
+    <line x1="621" y1="392" x2="621" y2="632"/>
+  </g>
+  <line x1="352" y1="612" x2="672" y2="412" stroke="url(#ring)" stroke-width="44" stroke-linecap="round"/>
+</svg>
