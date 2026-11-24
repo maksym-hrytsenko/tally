@@ -1,0 +1,14 @@
+{
+  "id": "tally",
+  "contract": 1,
+  "product": "Tally",
+  "entry": "TallyModule",
+  "permissions": ["notifications"],
+  "icon": {
+    "image": "Sources/Tally/Resources/Media.xcassets/TallyIcon.imageset/TallyIcon.png"
+  },
+  "widgets": {
+    "product": "TallyWidgets",
+    "entry": "TallyWidgetsEntry"
+  }
+}

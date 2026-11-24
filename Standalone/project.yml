@@ -1,0 +1,107 @@
+# Standalone Tally app around the same products the Pocket hub embeds, plus its own widget
+# extension. Generate with `make app` / `make device` from the repository root (xcodegen).
+name: TallyStandalone
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  developmentLanguage: uk
+
+packages:
+  tally:
+    path: ..
+  pocket-kit:
+    path: ../../pocket-kit
+
+targets:
+  TallyApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    configFiles:
+      Debug: Config/App.xcconfig
+      Release: Config/App.xcconfig
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+    entitlements:
+      path: App/TallyApp.entitlements
+      properties:
+        com.apple.security.application-groups: [$(TALLY_APP_GROUP)]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: "Tally"
+        CFBundleDevelopmentRegion: uk
+        CFBundleLocalizations: [uk, ru, en]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        # Shared container for the database (read by the widget extension) and the scheme of
+        # widget links (tally://tally/<route>); inside Pocket these are the hub's values.
+        PocketAppGroup: $(TALLY_APP_GROUP)
+        PocketLinkScheme: tally
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER).link
+            CFBundleURLSchemes: [tally]
+    dependencies:
+      - package: tally
+        product: Tally
+      - package: pocket-kit
+        product: PocketKit
+      - target: TallyWidgetsExtension
+        embed: true
+
+  TallyWidgetsExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        excludes:
+          - Info.plist
+    configFiles:
+      Debug: Config/Widgets.xcconfig
+      Release: Config/Widgets.xcconfig
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+    entitlements:
+      path: Widgets/TallyWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(TALLY_APP_GROUP)]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: "Tally"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: uk
+        CFBundleLocalizations: [uk, ru, en]
+        PocketAppGroup: $(TALLY_APP_GROUP)
+        PocketLinkScheme: tally
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    dependencies:
+      - package: tally
+        product: TallyWidgets
+
+schemes:
+  TallyApp:
+    build:
+      targets:
+        TallyApp: all
+        TallyWidgetsExtension: all
+    run:
+      config: Debug

@@ -1,0 +1,5 @@
+// Widget extension of the standalone app: same team and App Group, bundle id under the app's.
+#include "App.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).tally.widgets
+PRODUCT_NAME = TallyWidgetsExtension
