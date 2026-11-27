@@ -10,6 +10,7 @@ struct HabitDetailView: View {
     @State private var month: Day = DayClock().today()
     @State private var chartRange: ChartRange = .month
     @State private var entryDay: Day?
+    @State private var showsPause = false
 
     enum ChartRange: String, CaseIterable { case month, weeks, year }
 
@@ -29,10 +30,12 @@ struct HabitDetailView: View {
         return ScrollView {
             VStack(spacing: 12) {
                 header(habit, color: color)
+                pauseBanner(habit, today: today)
                 stats(habit, map: map, clock: clock, today: today, color: color)
                 CalendarMonth(habit: habit, entries: map, month: $month, onSelect: { day in entryDay = day })
                 chart(habit, map: map, clock: clock, today: today, color: color)
                 notes(habit, map: map)
+                pauses(habit)
             }
             .padding(16)
         }
@@ -44,6 +47,15 @@ struct HabitDetailView: View {
                 Menu {
                     Button { model.editorRequest = .init(habit: habit) } label: {
                         Label(L("tally.action.edit"), systemImage: "pencil")
+                    }
+                    if habit.isPaused(on: today) {
+                        Button { model.resume(habit) } label: {
+                            Label(L("tally.pause.resume"), systemImage: "play.circle")
+                        }
+                    } else {
+                        Button { showsPause = true } label: {
+                            Label(L("tally.pause.action"), systemImage: "pause.circle")
+                        }
                     }
                     Button { model.setArchived(habit, !habit.archived) } label: {
                         Label(habit.archived ? L("tally.action.unarchive") : L("tally.action.archive"), systemImage: "archivebox")
@@ -57,6 +69,11 @@ struct HabitDetailView: View {
             EntrySheet(habit: habit, day: box.day)
                 .environment(model)
                 .presentationDetents([.medium, .large])
+                .preferredColorScheme(model.theme.colorScheme)
+        }
+        .sheet(isPresented: $showsPause) {
+            PauseSheet(habit: habit, startDay: today)
+                .environment(model)
                 .preferredColorScheme(model.theme.colorScheme)
         }
         .onAppear {
@@ -205,6 +222,65 @@ struct HabitDetailView: View {
         }
     }
 
+    // MARK: - Pauses
+
+    @ViewBuilder
+    private func pauseBanner(_ habit: Habit, today: Day) -> some View {
+        if let pause = habit.pause(on: today) {
+            HStack(spacing: 10) {
+                Image(systemName: pause.reason.symbol)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("tally.state.paused")).font(.subheadline.weight(.semibold))
+                    Text(Format.pause(pause, clock: model.clock))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(L("tally.pause.resume")) { model.resume(habit) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+            .padding(12)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
+    /// Every pause of the habit, newest first; touch and hold to delete one entered by mistake.
+    @ViewBuilder
+    private func pauses(_ habit: Habit) -> some View {
+        if !habit.pauses.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("tally.pause.history")).font(.headline)
+                ForEach(habit.pauses.reversed()) { pause in
+                    HStack(spacing: 10) {
+                        Image(systemName: pause.reason.symbol)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 22)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Format.dayTitle(pause.start, clock: model.clock, style: "d MMM yyyy")
+                                 + " – " + (pause.end.map { Format.dayTitle($0, clock: model.clock, style: "d MMM yyyy") } ?? "…"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text(Format.pause(pause, clock: model.clock)).font(.subheadline)
+                        }
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                    .contextMenu {
+                        Button(role: .destructive) { model.removePause(pause, from: habit) } label: {
+                            Label(L("tally.action.delete"), systemImage: "trash")
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
     // MARK: - Notes
 
     @ViewBuilder
@@ -293,6 +369,8 @@ struct CalendarMonth: View {
                     }
                 case .skipped:
                     Circle().strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).foregroundStyle(.secondary)
+                case .paused:
+                    Circle().fill(Color.secondary.opacity(0.18))
                 case .future, .inactive:
                     Circle().stroke(Color.secondary.opacity(0.15), lineWidth: 1)
                 }
@@ -309,7 +387,7 @@ struct CalendarMonth: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(state == .future || state == .inactive)
+        .disabled(state == .future || state == .inactive || (state == .paused && day > model.today))
     }
 
     private func isNotDue(_ state: DayState) -> Bool {
@@ -330,6 +408,9 @@ struct CalendarMonth: View {
             legendItem(Circle().fill(color), L("tally.legend.done"))
             legendItem(ProgressRing(progress: 0.5, color: color, lineWidth: 2), L("tally.legend.partial"))
             legendItem(Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2, 2])).foregroundStyle(.secondary), L("tally.legend.skipped"))
+            if !habit.pauses.isEmpty {
+                legendItem(Circle().fill(Color.secondary.opacity(0.18)), L("tally.legend.paused"))
+            }
         }
         .font(.caption2)
         .foregroundStyle(.secondary)

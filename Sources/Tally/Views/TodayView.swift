@@ -7,6 +7,7 @@ struct TodayView: View {
     var exitToHub: (() -> Void)?
     @Environment(TallyModel.self) private var model
     @State private var entryTarget: EntryTarget?
+    @State private var pauseTarget: EntryTarget?
 
     struct EntryTarget: Identifiable {
         var habit: Habit
@@ -35,6 +36,11 @@ struct TodayView: View {
             .sheet(item: $entryTarget) { target in
                 EntrySheet(habit: target.habit, day: target.day)
                     .presentationDetents([.medium, .large])
+                    .preferredColorScheme(model.theme.colorScheme)
+            }
+            .sheet(item: $pauseTarget) { target in
+                PauseSheet(habit: target.habit, startDay: target.day)
+                    .presentationDetents([.large])
                     .preferredColorScheme(model.theme.colorScheme)
             }
         }
@@ -82,8 +88,9 @@ struct TodayView: View {
     private var content: some View {
         let day = model.selectedDay
         let items = model.items(on: day)
-        let due = items.filter { $0.isDue || $0.isSkipped || $0.isSuccess || ($0.habit.frequency.isPeriodic) }
-        let others = items.filter { !due.contains($0) }
+        let paused = items.filter(\.isPaused)
+        let due = items.filter { !$0.isPaused && ($0.isDue || $0.isSkipped || $0.isSuccess || $0.habit.frequency.isPeriodic) }
+        let others = items.filter { !$0.isPaused && !due.contains($0) }
         if model.storageError != nil {
             ContentUnavailableView(L("tally.error.storage"), systemImage: "externaldrive.badge.exclamationmark",
                                    description: Text(model.storageError ?? ""))
@@ -96,7 +103,7 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if due.isEmpty {
+            if due.isEmpty && paused.isEmpty {
                 Text(L("tally.today.nothingDue"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -119,6 +126,9 @@ struct TodayView: View {
                     }
                 }
             }
+            if !paused.isEmpty {
+                pausedSection(paused, day: day)
+            }
             if !others.isEmpty {
                 notDueSection(others, day: day)
             }
@@ -127,7 +137,8 @@ struct TodayView: View {
 
     private func card(_ item: DayItem, day: Day) -> some View {
         HabitCard(item: item, isRunning: model.timers[item.habit.id] != nil, onTap: {
-            model.quickLog(item.habit, on: day)
+            // A paused habit is not logged by a tap: its card opens the statistics instead.
+            if item.isPaused { model.openedHabit = item.habit } else { model.quickLog(item.habit, on: day) }
         })
         .contextMenu { menu(item, day: day) }
         .disabled(day > model.today)
@@ -136,6 +147,21 @@ struct TodayView: View {
 
     @ViewBuilder
     private func menu(_ item: DayItem, day: Day) -> some View {
+        let habit = item.habit
+        if item.isPaused {
+            Button { model.resume(habit) } label: {
+                Label(L("tally.pause.resume"), systemImage: "play.circle")
+            }
+            Button { model.openedHabit = habit } label: {
+                Label(L("tally.action.stats"), systemImage: "chart.bar")
+            }
+        } else {
+            logMenu(item, day: day)
+        }
+    }
+
+    @ViewBuilder
+    private func logMenu(_ item: DayItem, day: Day) -> some View {
         let habit = item.habit
         Button { entryTarget = .init(habit: habit, day: day) } label: {
             Label(L("tally.action.enterValue"), systemImage: "square.and.pencil")
@@ -165,6 +191,9 @@ struct TodayView: View {
                 Label(L("tally.action.reset"), systemImage: "arrow.counterclockwise")
             }
         }
+        Button { pauseTarget = .init(habit: habit, day: min(day, model.today)) } label: {
+            Label(L("tally.pause.action"), systemImage: "pause.circle")
+        }
         Divider()
         Button { model.openedHabit = habit } label: {
             Label(L("tally.action.stats"), systemImage: "chart.bar")
@@ -174,6 +203,20 @@ struct TodayView: View {
         }
         Button { model.setArchived(habit, true) } label: {
             Label(L("tally.action.archive"), systemImage: "archivebox")
+        }
+    }
+
+    private func pausedSection(_ items: [DayItem], day: Day) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(L("tally.today.paused", items.count), systemImage: "pause.circle")
+                .font(.caption2.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
+                .padding(.top, 6)
+            ForEach(items) { item in
+                card(item, day: day)
+            }
         }
     }
 

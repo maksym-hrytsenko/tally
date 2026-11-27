@@ -134,6 +134,12 @@ struct HabitRow: View {
                     .lineLimit(1)
             }
             Spacer()
+            if habit.isPaused(on: model.today) {
+                Image(systemName: "pause.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(L("tally.state.paused"))
+            }
             if streak > 0 {
                 Label(Format.streak(streak, of: habit), systemImage: "flame.fill")
                     .font(.caption.weight(.semibold))

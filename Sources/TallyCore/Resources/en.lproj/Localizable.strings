@@ -66,6 +66,7 @@
 "tally.demo.mind" = "Growth";
 "tally.demo.noSweets" = "No sweets";
 "tally.demo.note" = "Reviewed async/await";
+"tally.demo.pauseNote" = "Sprain";
 "tally.demo.supplements" = "Supplements";
 "tally.demo.supplementsNotes" = "Creatine, vitamins, omega-3";
 "tally.demo.water" = "Stay hydrated";
@@ -145,6 +146,7 @@
 "tally.language.uk" = "Ukrainian";
 "tally.legend.done" = "done";
 "tally.legend.partial" = "partly";
+"tally.legend.paused" = "paused";
 "tally.legend.skipped" = "skipped";
 "tally.name" = "Tally";
 "tally.notification.body" = "Time for your habit";
@@ -152,6 +154,23 @@
 "tally.notification.progress" = "So far: %@";
 "tally.notification.quitBody" = "Hold on, you've got this";
 "tally.notification.snooze" = "In 10 min";
+"tally.pause.action" = "Pause…";
+"tally.pause.confirm" = "Pause";
+"tally.pause.footer" = "Paused days don't count: the streak isn't broken, the rate doesn't drop, no reminders. Without an end date the pause lasts until you tap Resume.";
+"tally.pause.from" = "From";
+"tally.pause.hasEnd" = "I know the end date";
+"tally.pause.history" = "Pauses";
+"tally.pause.notePlaceholder" = "Comment (optional)";
+"tally.pause.reason" = "Reason";
+"tally.pause.reason.illness" = "Illness";
+"tally.pause.reason.injury" = "Injury";
+"tally.pause.reason.other" = "Other reason";
+"tally.pause.reason.travel" = "Travel";
+"tally.pause.resume" = "Resume";
+"tally.pause.title" = "Pause";
+"tally.pause.to" = "Until";
+"tally.pause.until" = "until %@";
+"tally.pause.untilResumed" = "until resumed";
 "tally.quit.clean" = "Clean";
 "tally.quit.slipped" = "Slipped";
 "tally.reminder.add" = "Add a reminder";
@@ -176,6 +195,7 @@
 "tally.stat.rate30" = "Last 30 days";
 "tally.stat.since" = "Since";
 "tally.stat.total" = "Total";
+"tally.state.paused" = "Paused";
 "tally.state.skipped" = "Skipped";
 "tally.stats.bestShort" = "best %@";
 "tally.stats.chartTitle" = "Completion by day";
@@ -221,6 +241,7 @@
 "tally.today.jump" = "Today";
 "tally.today.notDue" = "Not scheduled (%ld)";
 "tally.today.nothingDue" = "No habits for this day";
+"tally.today.paused" = "Paused (%ld)";
 "tally.today.title" = "Today";
 "tally.today.tomorrow" = "Tomorrow";
 "tally.today.yesterday" = "Yesterday";

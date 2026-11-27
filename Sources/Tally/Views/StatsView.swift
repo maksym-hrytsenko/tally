@@ -235,6 +235,7 @@ struct StatsView: View {
         case .open(let p), .notDue(let p): shape.fill(color.opacity(p > 0 ? 0.2 + 0.5 * p : 0.12))
         case .missed(let p): shape.fill(p > 0 ? color.opacity(0.2 + 0.5 * p) : Color.red.opacity(0.22))
         case .skipped: shape.strokeBorder(Color.secondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+        case .paused: shape.fill(Color.secondary.opacity(0.18))
         case .future, .inactive: shape.fill(Color.secondary.opacity(0.06))
         }
     }

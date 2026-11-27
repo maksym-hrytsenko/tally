@@ -46,6 +46,7 @@ public struct DayItem: Identifiable, Hashable, Sendable {
     public var value: Double { entry?.value ?? 0 }
     public var isSuccess: Bool { state == .success }
     public var isSkipped: Bool { state == .skipped }
+    public var isPaused: Bool { state == .paused }
 }
 
 extension DayState: Hashable {

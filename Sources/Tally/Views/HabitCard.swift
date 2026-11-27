@@ -13,7 +13,7 @@ struct HabitCard: View {
     private var color: Color { Color(hex: item.habit.color) }
 
     private var fillProgress: Double {
-        if item.isSkipped { return 0 }
+        if item.isSkipped || item.isPaused { return 0 }
         if item.habit.goal == .quit { return item.value > item.habit.effectiveTarget ? 1 : 0 }
         return item.progress
     }
@@ -51,6 +51,7 @@ struct HabitCard: View {
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: TallyStyle.cardRadius, style: .continuous))
+            .opacity(item.isPaused ? 0.6 : 1)
         }
         .buttonStyle(CardButtonStyle())
         .accessibilityElement(children: .combine)
@@ -63,13 +64,21 @@ struct HabitCard: View {
             let key = item.habit.frequency == .timesPerMonth(required) ? "tally.card.periodMonth" : "tally.card.periodWeek"
             parts.append(L(key, done, required))
         }
+        if item.isPaused, let pause = item.habit.pause(on: model.selectedDay) {
+            return Format.pause(pause, clock: model.clock)
+        }
         if !item.habit.notes.isEmpty { parts.append(item.habit.notes) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     @ViewBuilder
     private var trailing: some View {
-        if item.isSkipped {
+        if item.isPaused {
+            Image(systemName: "pause.circle")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(L("tally.state.paused"))
+        } else if item.isSkipped {
             Text(L("tally.state.skipped"))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)

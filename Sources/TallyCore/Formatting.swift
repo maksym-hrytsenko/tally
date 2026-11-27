@@ -108,6 +108,14 @@ public enum Format {
         String(format: "%02d:%02d", hour, minute)
     }
 
+    /// "Illness · until 3 Dec" or "Illness · until resumed", plus the note.
+    public static func pause(_ pause: HabitPause, clock: DayClock) -> String {
+        var parts = [L("tally.pause.reason.\(pause.reason.rawValue)")]
+        parts.append(pause.end.map { L("tally.pause.until", dayTitle($0, clock: clock, style: "d MMM")) } ?? L("tally.pause.untilResumed"))
+        if !pause.note.isEmpty { parts.append(pause.note) }
+        return parts.joined(separator: " · ")
+    }
+
     public static func percent(_ rate: Double?) -> String {
         guard let rate else { return "—" }
         return "\(Int((rate * 100).rounded()))%"

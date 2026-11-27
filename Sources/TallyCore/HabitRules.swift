@@ -7,6 +7,8 @@ public enum DayState: Equatable, Sendable {
     /// Not expected on this day (e.g. Tuesday for a Mon/Wed/Fri habit). May still hold a value.
     case notDue(progress: Double)
     case skipped
+    /// On hold for an objective reason (`Habit.pauses`): neutral, like a skipped day.
+    case paused
     case success
     /// Today or a flexible (N per week/month) day that is not done yet.
     case open(progress: Double)
@@ -82,6 +84,10 @@ public enum HabitRules {
         guard habit.isActive(on: day) else { return .inactive }
         let entry = entries[day]
         if entry?.skipped == true { return .skipped }
+        if habit.isPaused(on: day) {
+            // Done anyway while paused still shows as done.
+            return day <= today && habit.goal == .build && entry != nil && isSuccess(habit, entry: entry) ? .success : .paused
+        }
         if day > today { return .future }
         let value = entry?.value ?? 0
         let progress = progress(habit, value: value)
@@ -99,7 +105,7 @@ public enum HabitRules {
     /// Whether the habit counts towards the day's total (Today rings, overall rates).
     /// Flexible habits count only while their period goal is still open, or when done that day.
     public static func isDue(_ habit: Habit, entries: EntryMap, on day: Day, clock: DayClock) -> Bool {
-        guard habit.isActive(on: day), entries[day]?.skipped != true else { return false }
+        guard habit.isActive(on: day), entries[day]?.skipped != true, !habit.isPaused(on: day) else { return false }
         if habit.frequency.isPeriodic, let period = period(of: habit, containing: day, clock: clock) {
             if habit.goal == .build, isSuccess(habit, entry: entries[day]), entries[day] != nil { return true }
             return periodSuccesses(habit, entries: entries, containing: day, before: true, clock: clock) < period.required
@@ -121,7 +127,7 @@ public enum HabitRules {
                 guard let period = period(of: habit, containing: cursor, clock: clock) else { break }
                 let met = periodMet(habit, entries: entries, period: period, today: today)
                 let isCurrent = period.days.contains(today)
-                if met { streak += 1 } else if !isCurrent { break }
+                if met { streak += 1 } else if !isCurrent && !hasPause(habit, in: period.days) { break }
                 cursor = period.days[0].adding(days: -1, calendar: clock.calendar)
             }
             return streak
@@ -130,7 +136,7 @@ public enum HabitRules {
         var cursor = last
         while cursor >= habit.startDay {
             let entry = entries[cursor]
-            if entry?.skipped == true || !isScheduled(habit, on: cursor, clock: clock) {
+            if entry?.skipped == true || habit.isPaused(on: cursor) || !isScheduled(habit, on: cursor, clock: clock) {
                 // Neutral day.
             } else if isSuccess(habit, entry: entry) {
                 streak += 1
@@ -155,7 +161,7 @@ public enum HabitRules {
                 if periodMet(habit, entries: entries, period: period, today: today) {
                     run += 1
                     best = max(best, run)
-                } else if !period.days.contains(today) {
+                } else if !period.days.contains(today) && !hasPause(habit, in: period.days) {
                     run = 0
                 }
                 cursor = period.days[period.days.count - 1].adding(days: 1, calendar: clock.calendar)
@@ -164,7 +170,7 @@ public enum HabitRules {
         }
         for day in clock.days(from: habit.startDay, to: last) {
             let entry = entries[day]
-            if entry?.skipped == true || !isScheduled(habit, on: day, clock: clock) { continue }
+            if entry?.skipped == true || habit.isPaused(on: day) || !isScheduled(habit, on: day, clock: clock) { continue }
             if isSuccess(habit, entry: entry) {
                 run += 1
                 best = max(best, run)
@@ -175,8 +181,13 @@ public enum HabitRules {
         return best
     }
 
+    /// A period touched by a pause that was not met is neutral: it neither counts nor breaks.
+    private static func hasPause(_ habit: Habit, in days: [Day]) -> Bool {
+        days.contains { habit.isPaused(on: $0) }
+    }
+
     private static func periodMet(_ habit: Habit, entries: EntryMap, period: (required: Int, days: [Day]), today: Day) -> Bool {
-        let relevant = period.days.filter { habit.isActive(on: $0) && $0 <= today }
+        let relevant = period.days.filter { habit.isActive(on: $0) && !habit.isPaused(on: $0) && $0 <= today }
         if habit.goal == .quit {
             // Quit habits with a flexible frequency: every logged day of the period stays under the limit.
             let past = relevant.filter { $0 < today || isSuccess(habit, entry: entries[$0]) }
@@ -205,7 +216,7 @@ public enum HabitRules {
                 let inRange = period.days.filter { $0 >= start && $0 <= end }
                 let isCurrent = period.days.contains(today)
                 let met = periodMet(habit, entries: entries, period: period, today: today)
-                if !isCurrent || met {
+                if (!isCurrent || met) && (met || !hasPause(habit, in: period.days)) {
                     let done = inRange.filter { entries[$0].map { !$0.skipped } == true && isSuccess(habit, entry: entries[$0]) }.count
                     // A partial first/last period asks proportionally fewer days.
                     let required = max(1, Int((Double(period.required) * Double(inRange.count) / Double(period.days.count)).rounded(.up)))
@@ -220,7 +231,7 @@ public enum HabitRules {
         var done = 0
         for day in clock.days(from: start, to: end) {
             let entry = entries[day]
-            guard entry?.skipped != true, isScheduled(habit, on: day, clock: clock) else { continue }
+            guard entry?.skipped != true, !habit.isPaused(on: day), isScheduled(habit, on: day, clock: clock) else { continue }
             let success = isSuccess(habit, entry: entry)
             if day == today && !success { continue }
             expected += 1
@@ -236,7 +247,9 @@ public enum HabitRules {
         if habit.goal == .build {
             return entries.values.filter { $0.day >= habit.startDay && $0.day <= last && !$0.skipped && isSuccess(habit, entry: $0) }.count
         }
-        return clock.days(from: habit.startDay, to: last).filter { entries[$0]?.skipped != true && isSuccess(habit, entry: entries[$0]) }.count
+        return clock.days(from: habit.startDay, to: last).filter {
+            entries[$0]?.skipped != true && !habit.isPaused(on: $0) && isSuccess(habit, entry: entries[$0])
+        }.count
     }
 
     /// Sum of logged values (count units or seconds).

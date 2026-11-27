@@ -66,6 +66,7 @@
 "tally.demo.mind" = "Розвиток";
 "tally.demo.noSweets" = "Без солодкого";
 "tally.demo.note" = "Повторив async/await";
+"tally.demo.pauseNote" = "Розтягнення";
 "tally.demo.supplements" = "Добавки";
 "tally.demo.supplementsNotes" = "Креатин, вітаміни, омега-3";
 "tally.demo.water" = "Пити воду";
@@ -145,6 +146,7 @@
 "tally.language.uk" = "Українська";
 "tally.legend.done" = "виконано";
 "tally.legend.partial" = "частково";
+"tally.legend.paused" = "пауза";
 "tally.legend.skipped" = "пропуск";
 "tally.name" = "Tally";
 "tally.notification.body" = "Час для звички";
@@ -152,6 +154,23 @@
 "tally.notification.progress" = "Вже: %@";
 "tally.notification.quitBody" = "Тримайся, ти впораєшся";
 "tally.notification.snooze" = "Через 10 хв";
+"tally.pause.action" = "Призупинити…";
+"tally.pause.confirm" = "Призупинити";
+"tally.pause.footer" = "Дні паузи не рахуються: серія не переривається, відсоток не падає, нагадувань немає. Без дати кінця пауза триває, доки не натиснеш «Відновити».";
+"tally.pause.from" = "З";
+"tally.pause.hasEnd" = "Знаю дату кінця";
+"tally.pause.history" = "Паузи";
+"tally.pause.notePlaceholder" = "Коментар (необов'язково)";
+"tally.pause.reason" = "Причина";
+"tally.pause.reason.illness" = "Хвороба";
+"tally.pause.reason.injury" = "Травма";
+"tally.pause.reason.other" = "Інша причина";
+"tally.pause.reason.travel" = "Поїздка";
+"tally.pause.resume" = "Відновити";
+"tally.pause.title" = "Пауза";
+"tally.pause.to" = "По";
+"tally.pause.until" = "до %@";
+"tally.pause.untilResumed" = "до відновлення";
 "tally.quit.clean" = "Без зриву";
 "tally.quit.slipped" = "Зрив";
 "tally.reminder.add" = "Додати нагадування";
@@ -176,6 +195,7 @@
 "tally.stat.rate30" = "За 30 днів";
 "tally.stat.since" = "Від";
 "tally.stat.total" = "Усього";
+"tally.state.paused" = "На паузі";
 "tally.state.skipped" = "Пропуск";
 "tally.stats.bestShort" = "макс. %@";
 "tally.stats.chartTitle" = "Виконання за днями";
@@ -221,6 +241,7 @@
 "tally.today.jump" = "Сьогодні";
 "tally.today.notDue" = "Не заплановано (%ld)";
 "tally.today.nothingDue" = "На цей день звичок немає";
+"tally.today.paused" = "На паузі (%ld)";
 "tally.today.title" = "Сьогодні";
 "tally.today.tomorrow" = "Завтра";
 "tally.today.yesterday" = "Вчора";

@@ -179,6 +179,54 @@ public struct Reminder: Codable, Hashable, Identifiable, Sendable {
     public var minutesOfDay: Int { hour * 60 + minute }
 }
 
+/// Why a habit is paused: an objective reason that makes it impossible for a while.
+public enum PauseReason: String, Codable, CaseIterable, Sendable {
+    case illness, injury, travel, other
+
+    public var symbol: String {
+        switch self {
+        case .illness: "cross.case"
+        case .injury: "bandage"
+        case .travel: "airplane"
+        case .other: "pause.circle"
+        }
+    }
+}
+
+/// A stretch of days when the habit is on hold for an objective reason. Paused days are
+/// neutral: not expected, they neither break nor extend a streak and do not count in rates.
+public struct HabitPause: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var start: Day
+    /// Last paused day; nil while the pause lasts until the user resumes the habit.
+    public var end: Day?
+    public var reason: PauseReason
+    public var note: String
+
+    public init(id: UUID = UUID(), start: Day, end: Day? = nil, reason: PauseReason = .other, note: String = "") {
+        self.id = id
+        self.start = start
+        self.end = end
+        self.reason = reason
+        self.note = note
+    }
+
+    public func contains(_ day: Day) -> Bool {
+        day >= start && (end.map { day <= $0 } ?? true)
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, start, end, reason, note }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        start = try c.decode(Day.self, forKey: .start)
+        end = try c.decodeIfPresent(Day.self, forKey: .end)
+        reason = (try? c.decodeIfPresent(PauseReason.self, forKey: .reason)) ?? .other
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
 /// One habit with all its settings. Stored as JSON in the database, so adding
 /// fields only needs a default in `init(from:)`.
 public struct Habit: Codable, Hashable, Identifiable, Sendable {
@@ -206,6 +254,8 @@ public struct Habit: Codable, Hashable, Identifiable, Sendable {
     public var startDay: Day
     public var endDay: Day?
     public var archived: Bool
+    /// Periods on hold for objective reasons (illness, travel…), oldest first.
+    public var pauses: [HabitPause]
     public var sortOrder: Int
     public var createdAt: Date
 
@@ -228,6 +278,7 @@ public struct Habit: Codable, Hashable, Identifiable, Sendable {
         startDay: Day,
         endDay: Day? = nil,
         archived: Bool = false,
+        pauses: [HabitPause] = [],
         sortOrder: Int = 0,
         createdAt: Date = Date()
     ) {
@@ -249,13 +300,14 @@ public struct Habit: Codable, Hashable, Identifiable, Sendable {
         self.startDay = startDay
         self.endDay = endDay
         self.archived = archived
+        self.pauses = pauses
         self.sortOrder = sortOrder
         self.createdAt = createdAt
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, notes, icon, color, groupID, kind, goal, target, unit, step, frequency, timeOfDay
-        case reminders, reminderMessage, startDay, endDay, archived, sortOrder, createdAt
+        case reminders, reminderMessage, startDay, endDay, archived, pauses, sortOrder, createdAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -278,6 +330,7 @@ public struct Habit: Codable, Hashable, Identifiable, Sendable {
         startDay = try c.decode(Day.self, forKey: .startDay)
         endDay = try c.decodeIfPresent(Day.self, forKey: .endDay)
         archived = try c.decodeIfPresent(Bool.self, forKey: .archived) ?? false
+        pauses = try c.decodeIfPresent([HabitPause].self, forKey: .pauses) ?? []
         sortOrder = try c.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
     }
@@ -296,6 +349,39 @@ public struct Habit: Codable, Hashable, Identifiable, Sendable {
     /// Whether the habit exists on `day` (started, not ended).
     public func isActive(on day: Day) -> Bool {
         day >= startDay && (endDay.map { day <= $0 } ?? true)
+    }
+
+    /// The pause covering `day`, if any.
+    public func pause(on day: Day) -> HabitPause? {
+        pauses.last { $0.contains(day) }
+    }
+
+    public func isPaused(on day: Day) -> Bool {
+        pause(on: day) != nil
+    }
+
+    /// Puts the habit on hold from `start` (until `end`, or until resumed). An open pause
+    /// that is already running is replaced, so there is at most one open pause.
+    public mutating func pause(from start: Day, to end: Day?, reason: PauseReason, note: String) {
+        let new = HabitPause(start: start, end: end, reason: reason, note: note)
+        // Drop the running open pause and any pause the new one covers entirely.
+        pauses.removeAll { old in
+            old.end == nil || (new.contains(old.start) && old.end.map(new.contains) == true)
+        }
+        pauses.append(new)
+        pauses.sort { $0.start < $1.start }
+    }
+
+    /// Ends the pause covering `today`: it stops yesterday, or disappears if it had not started before today.
+    public mutating func resume(on today: Day, calendar: Calendar = .tally) {
+        let yesterday = today.adding(days: -1, calendar: calendar)
+        pauses = pauses.compactMap { pause in
+            guard pause.contains(today) || (pause.end == nil && pause.start > today) else { return pause }
+            guard pause.start <= yesterday else { return nil }
+            var ended = pause
+            ended.end = yesterday
+            return ended
+        }
     }
 }
 

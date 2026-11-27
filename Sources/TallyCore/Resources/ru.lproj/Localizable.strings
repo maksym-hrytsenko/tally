@@ -66,6 +66,7 @@
 "tally.demo.mind" = "Развитие";
 "tally.demo.noSweets" = "Без сладкого";
 "tally.demo.note" = "Повторил async/await";
+"tally.demo.pauseNote" = "Растяжение";
 "tally.demo.supplements" = "Добавки";
 "tally.demo.supplementsNotes" = "Креатин, витамины, омега-3";
 "tally.demo.water" = "Пить воду";
@@ -145,6 +146,7 @@
 "tally.language.uk" = "Украинский";
 "tally.legend.done" = "выполнено";
 "tally.legend.partial" = "частично";
+"tally.legend.paused" = "пауза";
 "tally.legend.skipped" = "пропуск";
 "tally.name" = "Tally";
 "tally.notification.body" = "Время для привычки";
@@ -152,6 +154,23 @@
 "tally.notification.progress" = "Уже: %@";
 "tally.notification.quitBody" = "Держись, ты справишься";
 "tally.notification.snooze" = "Через 10 мин";
+"tally.pause.action" = "Приостановить…";
+"tally.pause.confirm" = "Приостановить";
+"tally.pause.footer" = "Дни паузы не считаются: серия не прерывается, процент не падает, напоминаний нет. Без даты окончания пауза длится, пока не нажмёшь «Возобновить».";
+"tally.pause.from" = "С";
+"tally.pause.hasEnd" = "Знаю дату окончания";
+"tally.pause.history" = "Паузы";
+"tally.pause.notePlaceholder" = "Комментарий (необязательно)";
+"tally.pause.reason" = "Причина";
+"tally.pause.reason.illness" = "Болезнь";
+"tally.pause.reason.injury" = "Травма";
+"tally.pause.reason.other" = "Другая причина";
+"tally.pause.reason.travel" = "Поездка";
+"tally.pause.resume" = "Возобновить";
+"tally.pause.title" = "Пауза";
+"tally.pause.to" = "По";
+"tally.pause.until" = "до %@";
+"tally.pause.untilResumed" = "до возобновления";
 "tally.quit.clean" = "Без срыва";
 "tally.quit.slipped" = "Срыв";
 "tally.reminder.add" = "Добавить напоминание";
@@ -176,6 +195,7 @@
 "tally.stat.rate30" = "За 30 дней";
 "tally.stat.since" = "С";
 "tally.stat.total" = "Всего";
+"tally.state.paused" = "На паузе";
 "tally.state.skipped" = "Пропуск";
 "tally.stats.bestShort" = "макс. %@";
 "tally.stats.chartTitle" = "Выполнение по дням";
@@ -221,6 +241,7 @@
 "tally.today.jump" = "Сегодня";
 "tally.today.notDue" = "Не запланировано (%ld)";
 "tally.today.nothingDue" = "На этот день привычек нет";
+"tally.today.paused" = "На паузе (%ld)";
 "tally.today.title" = "Сегодня";
 "tally.today.tomorrow" = "Завтра";
 "tally.today.yesterday" = "Вчера";

@@ -180,3 +180,70 @@ private func entries(_ habit: Habit, _ values: [String: Double], skipped: [Strin
         #expect(all.map(\.habit.name).sorted() == ["A", "B"])
     }
 }
+
+@Suite struct PauseTests {
+    private func daily(pauses: [HabitPause] = []) -> Habit {
+        Habit(name: "Run", startDay: d("2026-11-01"), pauses: pauses)
+    }
+
+    @Test func pausedDaysAreNeutralForStreaksAndRates() {
+        // Done 1–5, ill 6–9, done again 10.
+        let habit = daily(pauses: [HabitPause(start: d("2026-11-06"), end: d("2026-11-09"), reason: .illness)])
+        let done = Dictionary(uniqueKeysWithValues: ["01", "02", "03", "04", "05", "10"].map { ("2026-11-\($0)", 1.0) })
+        let map = entries(habit, done)
+        let today = d("2026-11-10")
+        #expect(HabitRules.currentStreak(habit, entries: map, today: today, clock: clock) == 6)
+        #expect(HabitRules.bestStreak(habit, entries: map, today: today, clock: clock) == 6)
+        #expect(HabitRules.completionRate(habit, entries: map, from: habit.startDay, to: today, today: today, clock: clock) == 1)
+        #expect(HabitRules.state(habit, entries: map, on: d("2026-11-07"), today: today, clock: clock) == .paused)
+        #expect(!HabitRules.isDue(habit, entries: map, on: d("2026-11-07"), clock: clock))
+        #expect(HabitRules.isDue(habit, entries: map, on: today, clock: clock))
+    }
+
+    @Test func openPauseCoversFutureDaysUntilResumed() {
+        var habit = daily()
+        habit.pause(from: d("2026-11-05"), to: nil, reason: .travel, note: "Trip")
+        #expect(habit.isPaused(on: d("2026-11-30")))
+        #expect(HabitRules.state(habit, entries: [:], on: d("2026-11-20"), today: d("2026-11-10"), clock: clock) == .paused)
+        habit.resume(on: d("2026-11-10"))
+        #expect(habit.pauses.count == 1)
+        #expect(habit.pauses[0].end == d("2026-11-09"))
+        #expect(!habit.isPaused(on: d("2026-11-10")))
+    }
+
+    @Test func resumingOnTheFirstPausedDayRemovesThePause() {
+        var habit = daily()
+        habit.pause(from: d("2026-11-10"), to: nil, reason: .injury, note: "")
+        habit.resume(on: d("2026-11-10"))
+        #expect(habit.pauses.isEmpty)
+    }
+
+    @Test func newPauseReplacesTheOpenOne() {
+        var habit = daily()
+        habit.pause(from: d("2026-11-03"), to: d("2026-11-04"), reason: .illness, note: "")
+        habit.pause(from: d("2026-11-10"), to: nil, reason: .travel, note: "")
+        habit.pause(from: d("2026-11-12"), to: d("2026-11-15"), reason: .injury, note: "")
+        #expect(habit.pauses.map(\.reason) == [.illness, .injury])
+    }
+
+    @Test func pausedQuitDaysAreNotCleanDays() {
+        let habit = Habit(name: "Sweets", goal: .quit, target: 0, startDay: d("2026-11-01"),
+                          pauses: [HabitPause(start: d("2026-11-03"), end: d("2026-11-04"))])
+        #expect(HabitRules.totalSuccesses(habit, entries: [:], today: d("2026-11-05"), clock: clock) == 3)
+    }
+
+    @Test func pausedWeekDoesNotBreakWeeklyStreak() {
+        // 2 per week; week of 9 Nov paused, other weeks met.
+        let habit = Habit(name: "Gym", frequency: .timesPerWeek(2), startDay: d("2026-11-02"),
+                          pauses: [HabitPause(start: d("2026-11-09"), end: d("2026-11-15"))])
+        let map = entries(habit, ["2026-11-02": 1, "2026-11-04": 1, "2026-11-16": 1, "2026-11-18": 1])
+        #expect(HabitRules.currentStreak(habit, entries: map, today: d("2026-11-20"), clock: clock) == 2)
+        #expect(HabitRules.completionRate(habit, entries: map, from: habit.startDay, to: d("2026-11-20"), today: d("2026-11-20"), clock: clock) == 1)
+    }
+
+    @Test func habitsWithoutPausesStillDecode() throws {
+        let json = #"{"id":"6F1C2E2A-0000-4000-8000-000000000001","name":"Old","startDay":"2026-11-01"}"#
+        let habit = try JSONDecoder().decode(Habit.self, from: Data(json.utf8))
+        #expect(habit.pauses.isEmpty)
+    }
+}

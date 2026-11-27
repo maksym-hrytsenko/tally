@@ -344,6 +344,26 @@ final class TallyModel {
         }
     }
 
+    /// Puts the habit on hold for an objective reason; paused days are neutral (see `HabitRules`).
+    func pause(_ habit: Habit, from start: Day, to end: Day?, reason: PauseReason, note: String) {
+        var habit = habit
+        habit.pause(from: start, to: end, reason: reason, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+        perform { try $0.save(habit) }
+    }
+
+    /// Ends the current pause: from today the habit is expected again.
+    func resume(_ habit: Habit) {
+        var habit = habit
+        habit.resume(on: today, calendar: clock.calendar)
+        perform { try $0.save(habit) }
+    }
+
+    func removePause(_ pause: HabitPause, from habit: Habit) {
+        var habit = habit
+        habit.pauses.removeAll { $0.id == pause.id }
+        perform { try $0.save(habit) }
+    }
+
     func setArchived(_ habit: Habit, _ archived: Bool) {
         var habit = habit
         habit.archived = archived
