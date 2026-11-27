@@ -100,8 +100,37 @@ final class TallyModel {
         if UserDefaults.standard.bool(forKey: "tallySeedDemo"), habits.isEmpty {
             DemoData.seed(into: self)
         }
+        if let name = UserDefaults.standard.string(forKey: "tallyMergeHabits") {
+            mergeHabits(fileNamed: name)
+        }
         #endif
     }
+
+    #if DEBUG
+    /// `-tallyMergeHabits <file>`: adds the habits of a backup file lying in the App Group's
+    /// `Library/Caches` (where `devicectl` can copy it) that are not here yet, matched by name,
+    /// with their entries. Nothing existing is replaced; the file is deleted afterwards.
+    private func mergeHabits(fileNamed name: String) {
+        guard let group = StorageLocation.appGroupID,
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
+        let url = container.appendingPathComponent("Library/Caches", isDirectory: true).appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: url), let backup = try? Backup.decode(data) else { return }
+        let known = Set(habits.map { $0.name.lowercased() })
+        let added = backup.habits.filter { !known.contains($0.name.lowercased()) }
+        let ids = Set(added.map(\.id))
+        let base = (habits.map(\.sortOrder).max() ?? -1) + 1
+        perform { store in
+            for (index, habit) in added.enumerated() {
+                var habit = habit
+                habit.sortOrder = base + index
+                try store.save(habit)
+            }
+            for entry in backup.entries where ids.contains(entry.habitID) { try store.save(entry) }
+        }
+        try? FileManager.default.removeItem(at: url)
+        toast = L("tally.data.restored", added.count)
+    }
+    #endif
 
     #if DEBUG
     /// Writes straight to the store (demo data for simulator checks and screenshots).
