@@ -1,42 +1,32 @@
 <p align="center"><img src="branding/logo.png" width="560" alt="Tally"></p>
 
-**Tally** — трекер звичок для iPhone для особистого користування. Працює як окремий застосунок і як модуль хабу [Pocket](https://github.com/maksym-hrytsenko/pocket) через контракт `HubModule` з [`pocket-kit`](https://github.com/maksym-hrytsenko/pocket-kit). Темна тема за замовчуванням, інтерфейс українською, російською й англійською. Жодних лімітів і платних функцій.
+# Tally
 
-## Можливості
+iOS habit tracker with flexible schedules, statistics and interactive widgets. Runs on its own or as a module of the [Pocket](https://github.com/maksym-hrytsenko/pocket) hub. Data stays on the device.
 
-- **Звички без обмежень:** назва, опис, емодзі-іконка, колір, група, тип (так/ні, кількість з одиницею й метою, час із таймером), мета «розвивати» чи «позбутися», розклад (щодня, дні тижня, N разів на тиждень чи місяць, кожні N днів), час дня, кілька нагадувань з власними днями, дати початку й кінця, архів замість видалення.
-- **Екран «Сьогодні»:** тиждень з кільцями виконання, картки, які заливаються кольором звички в міру прогресу, серія на картці. Дотик відмічає (так/ні — перемикає, кількість — додає крок, час — відкриває таймер), довгий дотик відкриває дії: точне значення, пропуск дня, скидання, нотатка, статистика, редагування, архів. Попередні дні можна виправити.
-- **Статистика:** поточна й найкраща серія, відсоток виконання (загалом і за 30 днів), календар місяця з кільцями, графіки за днями, тижнями й місяцями, нотатки; загальні звіти за тиждень, місяць і рік (сітка «звички × дні»), ідеальні дні, рейтинг серій.
-- **Віджети:** «Сьогодні» малий, середній і великий з кнопками відмітки прямо на віджеті (iOS 17+), а також віджети екрана блокування (коло, прямокутник, рядок). Працюють і в Pocket, і в окремому застосунку ([деталі й обмеження](docs/WIDGETS.md)).
-- **Нагадування** через сервіс сповіщень хабу: заголовок «Tally», кнопки «Виконано» і «Через 10 хв», дотик відкриває саме цю звичку.
-- **Дані:** локальна SQLite-база, експорт і імпорт JSON (повна копія) та CSV (відмітки), автоматична щоденна резервна копія (14 останніх), відновлення з копії.
-- **Налаштування:** тема (як у системі, темна, світла; типово темна), мова (як у системі, uk, ru, en), початок тижня, година кінця дня (для нічних сов), нагадування, дані.
+[Українська версія](README.uk.md)
 
-Повний опис поведінки — [docs/FEATURES.md](docs/FEATURES.md).
+## Features
 
-## Документація
+- **Habits:** yes/no, quantity or timed; build or quit; daily, on chosen weekdays, N times a week or month, or every N days.
+- **Today:** progress rings for the week and cards that fill as a habit progresses. Tap to log, long-press for notes, skips and exact values.
+- **Statistics:** streaks, completion rate, month calendar, charts, and weekly, monthly and yearly reports.
+- **Widgets:** three Home Screen sizes with check-off buttons, plus Lock Screen widgets.
+- **Reminders** with "Done" and "In 10 min" buttons.
+- **Data:** SQLite, JSON and CSV export and import, automatic daily backups.
 
-| Документ | Про що |
-| --- | --- |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Модулі й таргети, потоки даних, хаб і окремий застосунок |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Схема даних, правила розкладу, виконання, серій і відсотків |
-| [docs/FEATURES.md](docs/FEATURES.md) | Екрани й функції |
-| [docs/WIDGETS.md](docs/WIDGETS.md) | Віджети, App Group, підпис, ліміти й обмеження |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Що далі (зокрема синхронізація через iCloud) |
-| [CLAUDE.md](CLAUDE.md) | Правила розробки |
+## Tech stack
 
-## Збирання
+Swift, SwiftUI, WidgetKit, SQLite, XcodeGen. Interface in English, Ukrainian and Russian.
 
-Потрібні Xcode 26+, `xcodegen`, а поруч із репозиторієм — `../pocket-kit`.
+## Run it
+
+Requires Xcode 26+, `xcodegen` and [`pocket-kit`](https://github.com/maksym-hrytsenko/pocket-kit) in `../pocket-kit`.
 
 ```bash
-make test      # тести на симуляторі (правила, формати, сховище, локалізація)
-make app       # окремий застосунок з віджетами в симуляторі
-make device    # окремий застосунок на iPhone (займає одне з 3 місць безкоштовного Apple ID)
-make strings   # перегенерувати тексти uk/ru/en з tools/strings.py
-make icon      # перемалювати іконку й лого з branding/*.svg
+make test      # rules, formats, storage, localization
+make app       # standalone app with widgets in the simulator
+make device    # standalone app on an iPhone
 ```
 
-У хабі: запис `tally` в `apps.json` Pocket, далі `make local` (робоча копія) або `make weekly` (GitHub). Хаб сам додає розширення віджетів і App Group.
-
-Налагоджувальні аргументи запуску (лише DEBUG): `-tallySeedDemo YES` (демо-звички з історією, якщо звичок ще немає), `-tallyRoute <маршрут>` (`habit/first`, `stats`, `habits`, `settings`, `new`), `-tallyLanguage uk|ru|en`, `-tallyTheme dark|light|system`, `-tallyNoReminders YES`. У хабі: `-openModule tally`.
+Documentation (in Ukrainian): [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [features](docs/FEATURES.md), [widgets](docs/WIDGETS.md).
