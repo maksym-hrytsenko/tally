@@ -115,6 +115,10 @@
 "tally.entry.value" = "Value";
 "tally.error.save" = "Could not save: %@";
 "tally.error.storage" = "Storage unavailable";
+"tally.evening.body" = "Check that today is fully logged";
+"tally.evening.bodyOpen" = "Not logged yet (%ld): %@";
+"tally.evening.more" = "and %ld more";
+"tally.evening.title" = "🌙 End of day";
 "tally.freq.daily" = "Every day";
 "tally.freqMode.daily" = "Every day";
 "tally.freqMode.everyN" = "Every N days";
@@ -182,10 +186,16 @@
 "tally.settings.calendar" = "Calendar";
 "tally.settings.dayEnd" = "Day ends at";
 "tally.settings.dayEndFooter" = "Logs before this hour count for the previous day (for night owls).";
+"tally.settings.eveningCheck" = "Evening check";
+"tally.settings.eveningCheckFooter" = "Every day at %@ Tally reminds you to check that the day is fully logged. No notification when everything is done.";
+"tally.settings.eveningCheckHour" = "Check at";
 "tally.settings.language" = "Language";
 "tally.settings.reminders" = "Reminders";
 "tally.settings.remindersFooter" = "Notifications come through Pocket, titled Tally. The nearest %ld are planned, the rest later on their own.";
 "tally.settings.theme" = "Theme";
+"tally.settings.water" = "Water from NutriPlan";
+"tally.settings.waterFooter" = "Drinks logged in NutriPlan are added to this habit, and the habit's water to NutriPlan's drinks. Works when both apps are in Pocket; shared from the day it was turned on.";
+"tally.settings.waterNone" = "Don't link";
 "tally.settings.weekStart" = "Week starts on";
 "tally.stat.best" = "Best streak";
 "tally.stat.cleanDays" = "Clean days";

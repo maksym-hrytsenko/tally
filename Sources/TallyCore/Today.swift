@@ -11,6 +11,9 @@ public enum SettingKey {
     public static let showNotDue = "tally.showNotDue"
     public static let groupFilter = "tally.groupFilter"
     public static let lastBackupDay = "tally.lastBackupDay"
+    /// Evening notification asking to check that the day is filled in.
+    public static let eveningCheck = "tally.eveningCheck"
+    public static let eveningCheckHour = "tally.eveningCheckHour"
 }
 
 /// Interface theme of Tally. Dark is the default for this app.

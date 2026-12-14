@@ -9,7 +9,7 @@
 | `habits` | `id` TEXT PK, `json` TEXT, `sort` INT, `archived` INT | Звичка як JSON (`Habit`), нові поля додаються з типовим значенням у `init(from:)` без міграції |
 | `groups` | `id` TEXT PK, `json` TEXT, `sort` INT | `HabitGroup` |
 | `entries` | `habit_id`, `day` (`yyyy-MM-dd`), `value` REAL, `skipped` INT, `note` TEXT, `updated` REAL; PK (`habit_id`, `day`) | Що сталося зі звичкою за день. Порожній запис (0, не пропуск, без нотатки) видаляється |
-| `meta` | `key` PK, `value` | `schema`, `revision` (лічильник змін), `weekStart`, `dayEndHour`, `language`, `linkScheme` |
+| `meta` | `key` PK, `value` | `schema`, `revision` (лічильник змін), `weekStart`, `dayEndHour`, `language`, `linkScheme`, `water.sync` (JSON `WaterSyncState`: звичка води, мл з інших застосунків за днями, `since`; див. ARCHITECTURE.md) |
 
 Розташування: `<App Group>/Modules/tally/` (див. [WIDGETS.md](WIDGETS.md)); якщо App Group немає — `context.storageDirectory`. Поруч тека `Backups/`.
 

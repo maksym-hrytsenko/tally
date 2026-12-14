@@ -115,6 +115,10 @@
 "tally.entry.value" = "Значение";
 "tally.error.save" = "Не удалось сохранить: %@";
 "tally.error.storage" = "Хранилище недоступно";
+"tally.evening.body" = "Проверь, всё ли отмечено за сегодня";
+"tally.evening.bodyOpen" = "Ещё не отмечено (%ld): %@";
+"tally.evening.more" = "и ещё %ld";
+"tally.evening.title" = "🌙 Итог дня";
 "tally.freq.daily" = "Каждый день";
 "tally.freqMode.daily" = "Каждый день";
 "tally.freqMode.everyN" = "Каждые N дней";
@@ -182,10 +186,16 @@
 "tally.settings.calendar" = "Календарь";
 "tally.settings.dayEnd" = "Конец дня";
 "tally.settings.dayEndFooter" = "Отметки до этого часа засчитываются предыдущему дню (для сов).";
+"tally.settings.eveningCheck" = "Вечерняя проверка";
+"tally.settings.eveningCheckFooter" = "Каждый день в %@ Tally напомнит проверить, всё ли отмечено за день. Если всё уже выполнено, уведомления не будет.";
+"tally.settings.eveningCheckHour" = "Время проверки";
 "tally.settings.language" = "Язык";
 "tally.settings.reminders" = "Напоминания";
 "tally.settings.remindersFooter" = "Уведомления идут через Pocket с названием Tally. Планируются ближайшие %ld, остальные — автоматически позже.";
 "tally.settings.theme" = "Тема";
+"tally.settings.water" = "Вода из NutriPlan";
+"tally.settings.waterFooter" = "Напитки, отмеченные в NutriPlan, добавляются к этой привычке, а вода из привычки — к напиткам в NutriPlan. Работает, когда оба приложения в Pocket; общий учёт идёт со дня включения.";
+"tally.settings.waterNone" = "Не связывать";
 "tally.settings.weekStart" = "Начало недели";
 "tally.stat.best" = "Лучшая серия";
 "tally.stat.cleanDays" = "Чистых дней";

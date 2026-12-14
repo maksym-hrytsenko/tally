@@ -39,6 +39,30 @@ struct SettingsView: View {
                     Text(L("tally.settings.remindersFooter", ReminderScheduler.budget))
                 }
                 Section {
+                    Toggle(L("tally.settings.eveningCheck"), isOn: $model.eveningCheck)
+                    if model.eveningCheck {
+                        Picker(L("tally.settings.eveningCheckHour"), selection: $model.eveningCheckHour) {
+                            ForEach(18...23, id: \.self) { Text(Format.time(hour: $0, minute: 0)).tag($0) }
+                        }
+                    }
+                } footer: {
+                    Text(L("tally.settings.eveningCheckFooter", Format.time(hour: model.eveningCheckHour, minute: 0)))
+                }
+                .disabled(!model.remindersEnabled)
+                Section {
+                    Picker(L("tally.settings.water"), selection: Binding(
+                        get: { model.waterHabit?.id },
+                        set: { id in model.setWaterHabit(id.flatMap { id in model.habits.first { $0.id == id } }) }
+                    )) {
+                        Text(L("tally.settings.waterNone")).tag(UUID?.none)
+                        ForEach(model.waterHabitChoices) { habit in
+                            Text("\(habit.icon) \(habit.name)").tag(UUID?.some(habit.id))
+                        }
+                    }
+                } footer: {
+                    Text(L("tally.settings.waterFooter"))
+                }
+                Section {
                     Button { exportDocument = ExportDocument(data: model.exportJSON() ?? Data(), type: .json, name: "tally-\(model.today.key).json") } label: {
                         Label(L("tally.data.exportJSON"), systemImage: "square.and.arrow.up")
                     }

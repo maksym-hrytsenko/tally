@@ -27,6 +27,8 @@ final class TallyModel {
     private(set) var groups: [HabitGroup] = []
     private(set) var entries: [UUID: EntryMap] = [:]
     private(set) var storageError: String?
+    /// Set by `syncWater`: the habit linked to the water of other apps.
+    private(set) var waterHabitID: UUID?
     /// The data lives where the widgets can read it.
     private(set) var isShared = false
 
@@ -44,6 +46,19 @@ final class TallyModel {
     var remindersEnabled = true {
         didSet {
             persist(SettingKey.remindersEnabled, remindersEnabled)
+            if !isLoadingSettings { scheduleReminders() }
+        }
+    }
+    /// Daily notification at `eveningCheckHour` to check that everything is logged.
+    var eveningCheck = true {
+        didSet {
+            persist(SettingKey.eveningCheck, eveningCheck)
+            if !isLoadingSettings { scheduleReminders() }
+        }
+    }
+    var eveningCheckHour = 22 {
+        didSet {
+            persist(SettingKey.eveningCheckHour, eveningCheckHour)
             if !isLoadingSettings { scheduleReminders() }
         }
     }
@@ -90,6 +105,9 @@ final class TallyModel {
         selectedDay = clock.today()
         syncSharedSettings()
         reload()
+        context.measures.onOthersChange { [weak self] measure in
+            if measure == .waterML { self?.syncWater() }
+        }
         #if DEBUG
         if let theme = UserDefaults.standard.string(forKey: "tallyTheme").flatMap(AppTheme.init(rawValue:)) {
             self.theme = theme
@@ -158,6 +176,8 @@ final class TallyModel {
         weekStart = defaults.integer(forKey: SettingKey.weekStart)
         dayEndHour = defaults.integer(forKey: SettingKey.dayEndHour)
         remindersEnabled = defaults.bool(forKey: SettingKey.remindersEnabled)
+        eveningCheck = defaults.bool(forKey: SettingKey.eveningCheck)
+        eveningCheckHour = defaults.integer(forKey: SettingKey.eveningCheckHour)
         showNotDue = defaults.bool(forKey: SettingKey.showNotDue)
         groupFilter = defaults.string(forKey: SettingKey.groupFilter).flatMap(UUID.init(uuidString:))
         timers = (defaults.data(forKey: "tally.timers")).flatMap { try? JSONDecoder().decode([UUID: RunningTimer].self, from: $0) } ?? [:]
@@ -172,6 +192,9 @@ final class TallyModel {
         if newLanguage != language { language = newLanguage }
         if defaults.integer(forKey: SettingKey.weekStart) != weekStart { weekStart = defaults.integer(forKey: SettingKey.weekStart) }
         if defaults.integer(forKey: SettingKey.dayEndHour) != dayEndHour { dayEndHour = defaults.integer(forKey: SettingKey.dayEndHour) }
+        if defaults.bool(forKey: SettingKey.remindersEnabled) != remindersEnabled { remindersEnabled = defaults.bool(forKey: SettingKey.remindersEnabled) }
+        if defaults.bool(forKey: SettingKey.eveningCheck) != eveningCheck { eveningCheck = defaults.bool(forKey: SettingKey.eveningCheck) }
+        if defaults.integer(forKey: SettingKey.eveningCheckHour) != eveningCheckHour { eveningCheckHour = defaults.integer(forKey: SettingKey.eveningCheckHour) }
     }
 
     private func persist(_ key: String, _ value: Any) {
@@ -217,6 +240,7 @@ final class TallyModel {
         refreshSettingsFromDefaults()
         let wasToday = selectedDay
         reload()
+        syncWater()
         if wasToday < today, wasToday == clock.day(for: Date().addingTimeInterval(-86_400)) {
             selectedDay = today
         }
@@ -226,6 +250,113 @@ final class TallyModel {
 
     private func changed() {
         if let store { lastRevision = store.revision }
+        syncWater()
+        WidgetCenter.shared.reloadAllTimelines()
+        scheduleReminders()
+    }
+
+    // MARK: - Water shared with other apps
+
+    /// The habit that takes the water logged in other apps of the hub (NutriPlan), if any.
+    var waterHabit: Habit? {
+        waterHabitID.flatMap { id in habits.first { $0.id == id } }
+    }
+
+    /// Habits that can take the shared water (amounts in ml, l or glasses).
+    var waterHabitChoices: [Habit] {
+        activeHabits.filter { $0.goal == .build && WaterLink.mlPerUnit($0) != nil }
+    }
+
+    private func resolveWaterHabit(_ saved: String) -> Habit? {
+        if saved == WaterSyncState.none { return nil }
+        if let id = UUID(uuidString: saved), let habit = habits.first(where: { $0.id == id }),
+           !habit.archived, WaterLink.mlPerUnit(habit) != nil {
+            return habit
+        }
+        return activeHabits.first(where: WaterLink.isCandidate)
+    }
+
+    /// Chooses the water habit (nil turns the link off).
+    func setWaterHabit(_ habit: Habit?) {
+        syncWater(choice: habit?.id.uuidString ?? WaterSyncState.none)
+    }
+
+    /// Adds the water the other apps logged to the water habit (only the change since the last
+    /// sync) and publishes Tally's own part. Runs on launch, on activation, after every change
+    /// and when another app logs water.
+    /// `choice` is a new user choice (habit id or `WaterSyncState.none`); nil keeps the current one.
+    func syncWater(choice: String? = nil) {
+        guard let store else { return }
+        let measures = context.measures
+        var state = WaterSyncState.decode(store.meta(WaterSyncState.metaKey))
+        let choice = choice ?? state.habit
+        let habit = resolveWaterHabit(choice)
+        var changedEntries = false
+
+        // The link moved to another habit or was turned off: take the old shares back out.
+        if !state.synced.isEmpty, state.habit != habit?.id.uuidString {
+            if let old = UUID(uuidString: state.habit).flatMap({ id in habits.first { $0.id == id } }),
+               let perUnit = WaterLink.mlPerUnit(old) {
+                for (key, ml) in state.synced {
+                    guard let day = Day(key: key), var entry = try? store.entry(habitID: old.id, day: day) else { continue }
+                    entry.value = WaterLink.merged(value: entry.value, oldML: ml, newML: 0, mlPerUnit: perUnit)
+                    entry.updatedAt = Date()
+                    try? store.save(entry)
+                    changedEntries = true
+                }
+            }
+            state.synced = [:]
+            state.since = ""
+        }
+        state.habit = choice == WaterSyncState.none ? WaterSyncState.none : (habit?.id.uuidString ?? "")
+
+        guard let habit, let perUnit = WaterLink.mlPerUnit(habit) else {
+            state.since = ""
+            waterHabitID = nil
+            try? store.setMeta(WaterSyncState.metaKey, state.encoded())
+            for key in measures.ownDays(.waterML) { measures.setOwn(0, for: .waterML, day: key) }
+            if changedEntries { afterWaterSync() }
+            return
+        }
+
+        waterHabitID = habit.id
+        if state.since.isEmpty { state.since = today.key }
+        let since = max(state.since, habit.startDay.key)
+
+        // Other apps → the habit's entries.
+        for key in Set(measures.othersDays(.waterML)).union(state.synced.keys) {
+            guard key >= since, let day = Day(key: key), day <= today else { continue }
+            let newML = measures.others(.waterML, day: key)
+            let oldML = state.synced[key] ?? 0
+            guard abs(newML - oldML) >= 0.5 else { continue }
+            var entry = (try? store.entry(habitID: habit.id, day: day)) ?? Entry(habitID: habit.id, day: day)
+            entry.value = WaterLink.merged(value: entry.value, oldML: oldML, newML: newML, mlPerUnit: perUnit)
+            entry.updatedAt = Date()
+            guard (try? store.save(entry)) != nil else { continue }
+            state.synced[key] = newML > 0 ? newML : nil
+            changedEntries = true
+        }
+        let oldest = today.adding(days: -SharedMeasureStore.keptDays, calendar: clock.calendar).key
+        state.synced = state.synced.filter { $0.key >= oldest }
+        try? store.setMeta(WaterSyncState.metaKey, state.encoded())
+
+        // Tally's own part → the other apps.
+        let from = today.adding(days: -30, calendar: clock.calendar)
+        let map = (try? store.entryMaps(from: from))?[habit.id] ?? [:]
+        var published = Set<String>()
+        for (day, entry) in map where day.key >= since {
+            measures.setOwn(WaterLink.ownML(value: entry.value, syncedML: state.synced[day.key] ?? 0, mlPerUnit: perUnit),
+                            for: .waterML, day: day.key)
+            published.insert(day.key)
+        }
+        for key in measures.ownDays(.waterML) where !published.contains(key) {
+            measures.setOwn(0, for: .waterML, day: key)
+        }
+        if changedEntries { afterWaterSync() }
+    }
+
+    private func afterWaterSync() {
+        reload(force: true)
         WidgetCenter.shared.reloadAllTimelines()
         scheduleReminders()
     }

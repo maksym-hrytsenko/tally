@@ -28,6 +28,9 @@ public enum TallyModule: HubModule {
             .stepper(SettingKey.dayEndHour, title: L("tally.settings.dayEnd"), footer: L("tally.settings.dayEndFooter"),
                      range: 0...6, default: 0, valueLabel: { Format.time(hour: $0, minute: 0) }),
             .toggle(SettingKey.remindersEnabled, title: L("tally.settings.reminders"), default: true),
+            .toggle(SettingKey.eveningCheck, title: L("tally.settings.eveningCheck"), default: true),
+            .stepper(SettingKey.eveningCheckHour, title: L("tally.settings.eveningCheckHour"), range: 18...23, default: 22,
+                     valueLabel: { Format.time(hour: $0, minute: 0) }),
         ]
     }
 

@@ -115,6 +115,10 @@
 "tally.entry.value" = "Значення";
 "tally.error.save" = "Не вдалося зберегти: %@";
 "tally.error.storage" = "Сховище недоступне";
+"tally.evening.body" = "Перевір, чи все відмічено за сьогодні";
+"tally.evening.bodyOpen" = "Ще не відмічено (%ld): %@";
+"tally.evening.more" = "і ще %ld";
+"tally.evening.title" = "🌙 Підсумок дня";
 "tally.freq.daily" = "Щодня";
 "tally.freqMode.daily" = "Щодня";
 "tally.freqMode.everyN" = "Кожні N днів";
@@ -182,10 +186,16 @@
 "tally.settings.calendar" = "Календар";
 "tally.settings.dayEnd" = "Кінець дня";
 "tally.settings.dayEndFooter" = "Відмітки до цієї години зараховуються попередньому дню (для нічних сов).";
+"tally.settings.eveningCheck" = "Вечірня перевірка";
+"tally.settings.eveningCheckFooter" = "Щодня о %@ Tally нагадає перевірити, чи все відмічено за день. Якщо все вже виконано, сповіщення не буде.";
+"tally.settings.eveningCheckHour" = "Час перевірки";
 "tally.settings.language" = "Мова";
 "tally.settings.reminders" = "Нагадування";
 "tally.settings.remindersFooter" = "Сповіщення йдуть через Pocket з назвою Tally. Плануються найближчі %ld, решта — автоматично згодом.";
 "tally.settings.theme" = "Тема";
+"tally.settings.water" = "Вода з NutriPlan";
+"tally.settings.waterFooter" = "Напої, відмічені в NutriPlan, додаються до цієї звички, а вода зі звички — до напоїв у NutriPlan. Працює, коли обидва застосунки в Pocket; спільний облік іде від дня ввімкнення.";
+"tally.settings.waterNone" = "Не пов'язувати";
 "tally.settings.weekStart" = "Початок тижня";
 "tally.stat.best" = "Найкраща серія";
 "tally.stat.cleanDays" = "Чистих днів";
