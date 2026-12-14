@@ -157,11 +157,15 @@ struct TodayWidgetView: View {
             }
             .widgetURL(entry.settings.link(problem == .noHabits ? "new" : ""))
         } else {
-            switch family {
-            case .systemSmall: small
-            case .systemLarge: large
-            default: medium
+            // A tap outside the habit buttons opens Tally (in Pocket: Tally, not the hub's last module).
+            Group {
+                switch family {
+                case .systemSmall: small
+                case .systemLarge: large
+                default: medium
+                }
             }
+            .widgetURL(entry.settings.link("today"))
         }
     }
 
